@@ -8,7 +8,7 @@
 #     | ssh labyrinth-russia 'sudo install -D -m 0600 /dev/stdin /etc/lbrnth/cid-directory-key'
 set -euo pipefail
 # infinitum-nexus commit to run (full 40-char SHA from main). Bump to upgrade.
-SHA=${NEXUS_SHA:-691909c8674acb4d90b6275dc78ca0f169556a4d}
+SHA=${NEXUS_SHA:-8ed5aa867921b696652dba1cc1700d232d4b975f}
 HOST_NAME=${LBRNTH_HOST:-lbrnth.cumuluscloud.app}
 NODE_VERSION=v24.11.0
 PNPM_VERSION=10.28.0
