@@ -83,7 +83,9 @@ log "database lbrnth: $(sudo -u postgres psql -d lbrnth -qtA -c "select count(*)
 # Secrets, root-only. The master key is generated here once and never leaves the server
 # except in the encrypted backup below; keep an offline copy.
 if ! sudo test -f /etc/lbrnth/master-key; then
-  openssl rand -base64 32 | tr -d '\n' | sudo install -m 0600 /dev/stdin /etc/lbrnth/master-key
+  # 64 bytes: every organization is sealed with IF512 under a 512-bit key (needs infinitum-nexus #377).
+  # An existing 32-byte key is kept; move it to 64 bytes with scripts/rotate-512.sh.
+  openssl rand -base64 64 | tr -d '\n' | sudo install -m 0600 /dev/stdin /etc/lbrnth/master-key
 fi
 if ! sudo test -s /etc/lbrnth/cid-directory-key; then
   echo "[labyrinth] /etc/lbrnth/cid-directory-key is missing; install it first (see the top of this script)" >&2
