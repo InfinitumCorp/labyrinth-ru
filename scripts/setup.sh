@@ -8,7 +8,7 @@
 #     | ssh labyrinth-russia 'sudo install -D -m 0600 /dev/stdin /etc/lbrnth/cid-directory-key'
 set -euo pipefail
 # infinitum-nexus commit to run (full 40-char SHA from main). Bump to upgrade.
-SHA=${NEXUS_SHA:-691909c8674acb4d90b6275dc78ca0f169556a4d}
+SHA=${NEXUS_SHA:-8ed5aa867921b696652dba1cc1700d232d4b975f}
 HOST_NAME=${LBRNTH_HOST:-lbrnth.cumuluscloud.app}
 NODE_VERSION=v24.11.0
 PNPM_VERSION=10.28.0
@@ -83,7 +83,9 @@ log "database lbrnth: $(sudo -u postgres psql -d lbrnth -qtA -c "select count(*)
 # Secrets, root-only. The master key is generated here once and never leaves the server
 # except in the encrypted backup below; keep an offline copy.
 if ! sudo test -f /etc/lbrnth/master-key; then
-  openssl rand -base64 32 | tr -d '\n' | sudo install -m 0600 /dev/stdin /etc/lbrnth/master-key
+  # 64 bytes: every organization is sealed with IF512 under a 512-bit key (needs infinitum-nexus #377).
+  # An existing 32-byte key is kept; move it to 64 bytes with scripts/rotate-512.sh.
+  openssl rand -base64 64 | tr -d '\n' | sudo install -m 0600 /dev/stdin /etc/lbrnth/master-key
 fi
 if ! sudo test -s /etc/lbrnth/cid-directory-key; then
   echo "[labyrinth] /etc/lbrnth/cid-directory-key is missing; install it first (see the top of this script)" >&2

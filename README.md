@@ -46,6 +46,31 @@ bash scripts/check.sh
 - Restore: stop `lbrnth-host`, then `sudo -u postgres pg_restore -d lbrnth --clean /var/backups/lbrnth/lbrnth-YYYYMMDD.dump`.
 - **Master key**: `/etc/lbrnth/master-key`. Losing it loses every org's data. Keep an offline copy.
 
+## Encryption (512-bit)
+
+Every organization is one IF512 envelope: two independent AES-256-GCM layers under a 64-byte
+(512-bit) per-organization key, derived from `/etc/lbrnth/master-key` (see infinitum-nexus
+`docs/ENCRYPTION.md`). A master key made before 512-bit support is 32 bytes; until it is rotated,
+organization keys carry 256 bits.
+
+Rotate a 32-byte master key to 64 bytes (needs a deployed SHA that includes infinitum-nexus #377):
+
+```bash
+ssh labyrinth-russia 'bash -s' < scripts/rotate-512.sh              # dry run
+ssh labyrinth-russia 'bash -s -- --apply' < scripts/rotate-512.sh   # re-encrypt, about a minute of downtime
+bash scripts/check.sh
+```
+
+It takes a fresh backup, re-encrypts every organization into a new database under a new 64-byte key,
+swaps the databases and key files, and restarts. It keeps the old database (`lbrnth_256_<stamp>`)
+and old key (`master-key.256-<stamp>`) for rollback.
+
+- **Rollback:** stop `lbrnth-host`, rename `lbrnth` back to `lbrnth512` and `lbrnth_256_<stamp>` back to `lbrnth`,
+  restore `master-key.256-<stamp>` as `master-key`, re-run `setup.sh`.
+- **Retire the old key** after the workspace checks out: copy the new `master-key` offline, then
+  `sudo -u postgres dropdb lbrnth_256_<stamp>` and `sudo shred -u /etc/lbrnth/master-key.256-<stamp>`.
+  Backups older than the rotation still need the old key, so keep its offline copy for 7 days.
+
 ## Known limits
 
 - The VM's public IP is dynamic until the static-IP quota increase lands. If the VM is stopped
